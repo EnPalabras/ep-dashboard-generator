@@ -37,6 +37,11 @@ Dos partes, identificadas por un `slug` en kebab-case (`gasto-semanal-meta`):
 
 ## Flujo
 
+0. **Antes de armar uno nuevo, fijate si ya existe algo parecido.** Al final de esta guía está la lista de
+   dashboards publicados (también en `listar_dashboards`), con su descripción y sus queries. Si alguno usa los
+   mismos datos o responde la misma pregunta, decíselo a quien lo pide con el link y proponé, en este orden:
+   usar ese tal cual, agregarle lo que falta (paso 5) o, si de verdad es otra cosa, armar uno nuevo partiendo
+   de su SQL (`ver_dashboard`). Armá uno desde cero sólo si la persona lo confirma o no hay nada parecido.
 1. `describir_base` para entender las tablas (y `describir_base` con `tabla` para ver columnas y ejemplos).
 2. `consultar` para explorar y validar los números con quien lo pide.
 3. Escribí el `.sql` y probalo con `probar_sql` (corre todas las queries con los parámetros de prueba).

@@ -18,9 +18,10 @@ export interface Dashboard {
 }
 
 
-export async function listDashboards(): Promise<Omit<Dashboard, "html" | "sql">[]> {
+export async function listDashboards(): Promise<(Omit<Dashboard, "html" | "sql"> & { queries: string[] })[]> {
   const { rows } = await pool.query(
-    `SELECT slug, title, author, description, version, created_at, updated_at, updated_by
+    `SELECT slug, title, author, description, version, created_at, updated_at, updated_by,
+            array(SELECT (regexp_matches(sql, '--\\s*@query\\s+([\\w-]+)', 'g'))[1]) AS queries
      FROM analytics.dashboards WHERE html IS NOT NULL ORDER BY coalesce(updated_at, created_at) DESC`
   );
   return rows;

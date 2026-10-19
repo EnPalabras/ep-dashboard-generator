@@ -51,6 +51,20 @@ function report(run: Awaited<ReturnType<typeof checkSql>>): string {
   ].join("\n");
 }
 
+async function dashboardList(): Promise<string> {
+  const list = await listDashboards();
+  return (
+    list
+      .map((d) => {
+        const when = (d.updated_at ?? d.created_at) as unknown;
+        const day = when instanceof Date ? when.toISOString().slice(0, 10) : String(when).slice(0, 10);
+        const queries = d.queries?.length ? `\n  Queries: ${d.queries.join(", ")}` : "";
+        return `- ${d.title} (${d.slug}, versión ${d.version}), de ${d.author}, ${day}: ${d.description ?? ""}${queries}\n  ${PUBLIC_URL}/d/${d.slug}`;
+      })
+      .join("\n") || "Todavía no hay dashboards."
+  );
+}
+
 export function createMcpServer(user: { email: string; name: string }): McpServer {
   const server = new McpServer(
     { name: "en-palabras-datos", version: "1.0.0" },
@@ -134,31 +148,22 @@ export function createMcpServer(user: { email: string; name: string }): McpServe
     "guia_dashboards",
     {
       title: "Guía para armar dashboards",
-      description: "Reglas y pasos para armar y publicar un dashboard. Leela antes de escribir uno.",
+      description:
+        "Reglas y pasos para armar y publicar un dashboard, y la lista de los que ya existen. Leela antes de " +
+        "escribir uno: si ya hay uno parecido, conviene cambiar ese en vez de armar otro.",
       annotations: { readOnlyHint: true },
     },
-    async () => text(doc("dashboards.md"))
+    async () => text(`${doc("dashboards.md")}\n\n## Dashboards que ya existen\n\n${await dashboardList()}`)
   );
 
   server.registerTool(
     "listar_dashboards",
     {
       title: "Listar dashboards",
-      description: "Dashboards publicados, con autor, versión, última edición y link.",
+      description: "Dashboards publicados, con autor, versión, última edición, qué muestra cada uno (descripción y queries) y link.",
       annotations: { readOnlyHint: true },
     },
-    async () => {
-      const list = await listDashboards();
-      return text(
-        list
-          .map((d) => {
-            const when = (d.updated_at ?? d.created_at) as unknown;
-            const day = when instanceof Date ? when.toISOString().slice(0, 10) : String(when).slice(0, 10);
-            return `- ${d.title} (${d.slug}, versión ${d.version}), de ${d.author}, ${day}: ${d.description ?? ""}\n  ${PUBLIC_URL}/d/${d.slug}`;
-          })
-          .join("\n") || "Todavía no hay dashboards."
-      );
-    }
+    async () => text(await dashboardList())
   );
 
   server.registerTool(
@@ -205,7 +210,8 @@ export function createMcpServer(user: { email: string; name: string }): McpServe
       title: "Publicar un dashboard",
       description:
         "Valida el dashboard, prueba sus queries y lo publica al instante en " +
-        `${PUBLIC_URL}/d/<slug>. Para uno nuevo, version_base = 0. Para cambiar uno existente, ` +
+        `${PUBLIC_URL}/d/<slug>. Para uno nuevo, version_base = 0, pero antes revisá en listar_dashboards que no ` +
+        "exista uno parecido (mismos datos o mismo objetivo): si existe, proponé cambiar ese. Para cambiar uno existente, " +
         "version_base = la versión que devolvió ver_dashboard: si alguien publicó otra en el medio, se rechaza para no pisarla.",
       inputSchema: {
         slug: z.string().describe("kebab-case, ej. gasto-semanal-meta"),
