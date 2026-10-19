@@ -1,12 +1,14 @@
 import "dotenv/config";
 import pool from "../src/server/db/pool.ts";
+import { endLegacy } from "../src/batch/legacy-mirror.ts";
 import { fetchAndStoreFxRates } from "../src/batch/fx/fetch.ts";
 import { ga4CredsFromEnv } from "../src/batch/ga4/client.ts";
 import { storeSiteDaily, storeDeviceRegionDaily } from "../src/batch/ga4/site.ts";
+import { storeLanding, storeTraffic } from "../src/batch/ga4/fetch.ts";
 import { metaAdAccountIds } from "../src/batch/meta/fetch.ts";
 import { storeAdVideo, storeAdDemographics, storeAdRegions } from "../src/batch/meta/breakdowns.ts";
 
-// Uso: bun run scripts/backfill-finanzas.ts <fx|ga4|meta> [from] [to]
+// Uso: bun run scripts/backfill-finanzas.ts <fx|ga4|traffic|landing|meta> [from] [to]
 const [what, from = "2025-01-01", to = new Date().toISOString().slice(0, 10)] = process.argv.slice(2);
 
 function months(a: string, b: string): [string, string][] {
@@ -27,6 +29,10 @@ if (what === "ga4") {
     await storeSiteDaily(creds, a, b);
     await storeDeviceRegionDaily(creds, a, b);
   }
+}
+if (what === "traffic" || what === "landing") {
+  const store = what === "traffic" ? storeTraffic : storeLanding;
+  for (const [a, b] of months(from, to)) await store(ga4CredsFromEnv()!, a, b);
 }
 if (what === "meta") {
   const token = process.env.META_ACCESS_TOKEN!;
@@ -50,3 +56,4 @@ if (what === "meta") {
   );
 }
 await pool.end();
+await endLegacy();

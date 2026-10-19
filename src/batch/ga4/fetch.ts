@@ -50,7 +50,7 @@ export async function fetchAndStoreGA4Data(opts: FetchOptions = {}) {
   }
 }
 
-async function storeTraffic(creds: GA4Credentials, from: string, to: string) {
+export async function storeTraffic(creds: GA4Credentials, from: string, to: string) {
   console.log(`[ga4] fetching traffic from ${from} to ${to}`);
   const rows = await runReport(creds, {
     dimensions: ["date", "sessionDefaultChannelGroup", "sessionSource", "sessionMedium"],
@@ -113,6 +113,8 @@ async function storeTraffic(creds: GA4Credentials, from: string, to: string) {
   const agg = [...acc.values()];
   console.log(`[ga4] ${agg.length} traffic rows tras agregar duplicados`);
 
+  // GA4 reclasifica sesiones días después: lo que ya no devuelve no tiene que quedar.
+  await pool.query("DELETE FROM ga4_traffic_daily WHERE date BETWEEN $1 AND $2", [from, to]);
   await pool.query(
     `
     INSERT INTO ga4_traffic_daily
@@ -238,6 +240,7 @@ export async function storeLanding(creds: GA4Credentials, from: string, to: stri
   }
   const agg = [...acc.values()];
 
+  await pool.query("DELETE FROM ga4_landing_daily WHERE date BETWEEN $1 AND $2", [from, to]);
   const CHUNK = 5000;
   for (let i = 0; i < agg.length; i += CHUNK) {
     const part = agg.slice(i, i + CHUNK);
