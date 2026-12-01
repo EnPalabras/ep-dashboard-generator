@@ -69,7 +69,14 @@ Fechas en `timestamptz` (UTC): para agrupar por día de Argentina usá
 - `tiktok_ads_daily` (desde ago-2025), `mercadolibre_ads_daily` (Product Ads de ML).
 - `combined_report_by_day`: inversión diaria de todos los canales juntos.
 - `gsc_site_daily`, `gsc_page_daily`, `gsc_query_daily`: Google Search Console.
-- `instagram_by_day`, `instagram_posts`: orgánico de Instagram.
+- `instagram_by_day`, `instagram_posts`: orgánico de Instagram. Los clics en la bio de `instagram_by_day` son
+  del día, sin saber qué post los trajo. Por post, `instagram_posts` tiene `profile_visits`, `follows`,
+  `profile_activity` y `bio_link_clicks` (clics en el link de la bio después de ver el post): **sólo para
+  imágenes y carruseles** (`media_product_type = 'FEED'`); en reels Instagram no los da y quedan null.
+- `instagram_stories`: una fila por historia desde el 2026-12-01 (`date` en hora argentina). `link_clicks` son
+  los toques en el sticker de link, `bio_link_clicks` los clics en la bio después de verla, y `navigation` se
+  abre en `tap_forward` (avances), `tap_back` (retrocesos), `tap_exit` (salidas) y `swipe_forward` (pase a la
+  siguiente cuenta). Son los números de la última lectura antes de que la historia venciera.
 - `fx_rates_daily`: dólar por día y `casa` (`oficial`, `mayorista`, `blue`, `mep`, `ccl`, `tarjeta`, `cripto`),
   `compra` y `venta`. `fx_rates_calendar` repite la última cotización en los días sin dato.
 - `logistics_spending`, `cmv_products`, `marketing_spend_manual`, `influencer_costs`: planillas manuales viejas.

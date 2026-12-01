@@ -1,0 +1,23 @@
+name: Instagram Stories
+
+# Las historias sólo se pueden leer mientras están vivas (24 h). Lo dispara en-palabras-core cada 2 horas
+# (el schedule de GitHub llega horas tarde).
+on:
+  workflow_dispatch:
+
+env:
+  DATABASE_URL: ${{ secrets.DATABASE_URL_SECONDARY }}
+  META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+  META_INSTAGRAM_ACCOUNT_ID: ${{ secrets.META_INSTAGRAM_ACCOUNT_ID }}
+
+jobs:
+  stories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install
+      - run: bun run src/batch/instagram/stories.ts

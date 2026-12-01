@@ -4,6 +4,7 @@ import { fetchAndStoreGA4Data } from "./ga4/fetch.ts";
 import { fetchAndStoreGA4Reports } from "./ga4-reports/fetch.ts";
 import { fetchAndStoreInstagram } from "./instagram/fetch.ts";
 import { fetchAndStoreInstagramPosts } from "./instagram/posts.ts";
+import { fetchAndStoreInstagramStories } from "./instagram/stories.ts";
 import { fetchAndStoreTikTok } from "./tiktok/fetch.ts";
 import { fetchAndStoreGoogleAds } from "./google-ads/fetch.ts";
 import { fetchAndStoreMercadoLibreAds } from "./mercadolibre/fetch.ts";
@@ -53,7 +54,11 @@ async function main() {
   // Ingest portado de server_en_palabras → tablas existentes de analytics (necesita write grant).
   await step("ga4 reports (sessions/events/funnel/product)", () => fetchAndStoreGA4Reports());
   await step("instagram", () => fetchAndStoreInstagram(opts.lookbackDays ?? 10));
-  await step("instagram posts", () => fetchAndStoreInstagramPosts(opts));
+  // Los posts siguen sumando visitas y clics en la bio por semanas: se refrescan al menos los de 30 días.
+  await step("instagram posts", () =>
+    fetchAndStoreInstagramPosts(opts.lookbackDays ? { lookbackDays: Math.max(opts.lookbackDays, 30) } : opts),
+  );
+  await step("instagram stories", () => fetchAndStoreInstagramStories());
 
   // Al final: se arma con lo que acaban de traer los pasos de anuncios.
   await step("combined report", () => buildCombinedReport(opts));

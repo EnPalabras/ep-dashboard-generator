@@ -1,11 +1,13 @@
 import pool from "../legacy-mirror.ts";
+import v2 from "../../server/db/pool.ts";
+import { mediaInsights } from "./insights.ts";
 
 // IG a nivel post (media insights). Trae reels/carruseles/imágenes con sus métricas propias.
 // Env: META_INSTAGRAM_ACCOUNT_ID + META_ACCESS_TOKEN (permisos instagram_*). Tabla nuestra.
 
 const BASE = "https://graph.facebook.com/v25.0";
 const FIELDS =
-  "id,media_type,caption,permalink,timestamp,like_count,comments_count," +
+  "id,media_type,media_product_type,caption,permalink,timestamp,like_count,comments_count," +
   "insights.metric(reach,total_interactions,saved,shares,views)";
 
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
@@ -14,7 +16,7 @@ function daysAgo(n: number) { const d = new Date(); d.setDate(d.getDate() - n); 
 export interface FetchOptions { lookbackDays?: number; from?: string; to?: string; }
 
 interface Media {
-  id: string; media_type?: string; caption?: string; permalink?: string; timestamp?: string;
+  id: string; media_type?: string; media_product_type?: string; caption?: string; permalink?: string; timestamp?: string;
   like_count?: number; comments_count?: number;
   insights?: { data?: { name: string; values?: { value: number }[] }[] };
 }
@@ -70,5 +72,39 @@ export async function fetchAndStoreInstagramPosts(opts: FetchOptions = {}) {
       batch.flat()
     );
   }
-  console.log(`[instagram-posts] instagram_posts: ${data.length} posts upserted (desde ${cutoff})`);
+  const actions = await storeProfileActions(rows);
+  console.log(`[instagram-posts] instagram_posts: ${data.length} posts upserted (desde ${cutoff}), ${actions} con acciones del perfil`);
+}
+
+// Visitas al perfil, follows y clics en la bio por post. Sólo existen para FEED (en reels la API las
+// rechaza) y van sólo a v2: el legacy no tiene estas columnas.
+async function storeProfileActions(rows: Media[]): Promise<number> {
+  await v2.query(
+    `UPDATE analytics.instagram_posts SET media_product_type = m.t
+     FROM unnest($1::text[], $2::text[]) AS m(id, t) WHERE media_id = m.id`,
+    [rows.map((m) => m.id), rows.map((m) => m.media_product_type ?? null)],
+  );
+  const feed = rows.filter((m) => m.media_product_type === "FEED");
+  let stored = 0;
+  for (let i = 0; i < feed.length; i += 5) {
+    await Promise.all(feed.slice(i, i + 5).map(async (m) => {
+      const [base, activity] = await Promise.all([
+        mediaInsights(m.id, ["profile_visits", "follows"]),
+        mediaInsights(m.id, ["profile_activity"], "action_type"),
+      ]);
+      if (!base && !activity) return;
+      await v2.query(
+        `UPDATE analytics.instagram_posts SET
+           profile_visits = COALESCE($2, profile_visits), follows = COALESCE($3, follows),
+           profile_activity = COALESCE($4, profile_activity), bio_link_clicks = COALESCE($5, bio_link_clicks),
+           updated_at = now()
+         WHERE media_id = $1`,
+        [m.id, base?.profile_visits?.value ?? null, base?.follows?.value ?? null,
+          activity?.profile_activity?.value ?? null,
+          activity ? (activity.profile_activity?.breakdown.bio_link_clicked ?? 0) : null],
+      );
+      stored++;
+    }));
+  }
+  return stored;
 }
