@@ -89,3 +89,19 @@ CREATE TABLE IF NOT EXISTS ga4_device_region_daily (
   PRIMARY KEY (date, device_category, country, region)
 );
 CREATE INDEX IF NOT EXISTS idx_ga4_device_region_date ON ga4_device_region_daily (date);
+
+-- Una fila por compra (transactionId = número de orden de TN) con la sesión que la trajo. Sólo v2.
+CREATE TABLE IF NOT EXISTS ga4_transactions (
+  date                     DATE        NOT NULL,
+  transaction_id           TEXT        NOT NULL,
+  source_medium            TEXT        NOT NULL,
+  campaign_name            TEXT        NOT NULL,
+  google_ads_campaign_name TEXT        NOT NULL,
+  landing_page             TEXT        NOT NULL,
+  purchase_revenue         NUMERIC     NOT NULL DEFAULT 0,
+  transactions             INTEGER     NOT NULL DEFAULT 0,
+  created_at               TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (date, transaction_id, source_medium, campaign_name, google_ads_campaign_name, landing_page)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ga4_transactions_id ON ga4_transactions (transaction_id);

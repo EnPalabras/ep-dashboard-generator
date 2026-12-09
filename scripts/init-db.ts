@@ -7,6 +7,7 @@ const SCHEMAS = [
   "src/batch/meta/schema.sql",
   "src/batch/ga4/schema.sql",
   "src/batch/google-ads/schema.sql",
+  "src/batch/google-ads-api/schema.sql",
   "src/batch/gsc/schema.sql",
   "src/batch/tiktok/schema.sql",
   "src/batch/instagram/schema.sql",

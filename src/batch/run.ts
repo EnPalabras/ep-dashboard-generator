@@ -7,6 +7,7 @@ import { fetchAndStoreInstagramPosts } from "./instagram/posts.ts";
 import { fetchAndStoreInstagramStories } from "./instagram/stories.ts";
 import { fetchAndStoreTikTok } from "./tiktok/fetch.ts";
 import { fetchAndStoreGoogleAds } from "./google-ads/fetch.ts";
+import { fetchAndStoreGoogleAdsApi } from "./google-ads-api/fetch.ts";
 import { fetchAndStoreMercadoLibreAds } from "./mercadolibre/fetch.ts";
 import { fetchAndStoreSearchConsole } from "./gsc/fetch.ts";
 import { buildCombinedReport } from "./combined/build.ts";
@@ -47,6 +48,7 @@ async function main() {
   await step("ga4 daily (rich)", () => fetchAndStoreGA4Data(opts));
   await step("tiktok ads", () => fetchAndStoreTikTok(opts));
   await step("google ads", () => fetchAndStoreGoogleAds(opts));
+  await step("google ads api", () => fetchAndStoreGoogleAdsApi(opts));
   await step("mercado libre ads", () => fetchAndStoreMercadoLibreAds(opts));
   await step("search console", () => fetchAndStoreSearchConsole(opts));
   await step("tipo de cambio", () => fetchAndStoreFxRates());
