@@ -61,8 +61,10 @@ de Tiendanube en la tarjeta; `pill` es la etiqueta verde sobre la foto. Con fech
 "description"? }] }`. Sin `description` se usa el texto de la tarjeta del producto (productTexts).
 
 **combos**: `{ "kicker"?, "title", "text"?, "categoryId": <categoría de combos>, "tabsCategoryId": <categoría
-cuyas subcategorías son las pestañas>, "promo"?: { "label": "HASTA 20% OFF", "tiers": [{ "label": "2 productos",
-"off": 10 }], "startsAt"?, "endsAt"? } }`. La promo es de campaña: con `endsAt` se apaga sola. No inventes
+cuyas subcategorías son las pestañas>, "promo"?: { "label": "HASTA 20% OFF", "tiers": [{ "min": 2, "off": 10 },
+{ "min": 3, "off": 15 }, { "min": 4, "off": 20 }], "startsAt"?, "endsAt"? } }`. Las píldoras "2 productos",
+"3 productos" y "4 o más" filtran los combos por cuántos productos traen y están siempre; la promo sólo les suma
+el "% OFF" según `min` (4 = 4 o más). La promo es de campaña: con `endsAt` se apaga sola. No inventes
 descuentos: tienen que ser los que aplica Tiendanube.
 
 **bestSellers**: "Los más vendidos": `{ "kicker"?, "title", "text"?, "cta"?, "tabsCategoryId", "excludeCategoryId"? }`.
