@@ -32,7 +32,11 @@ Servidor MCP en el mismo proceso (`src/server/mcp/`) para que cualquiera del equ
 la base y publique dashboards sin tener el repo. OAuth propio sobre el login de Google del generador
 (`@enpalabras.com.ar`); los tokens son HMAC firmados con `MCP_SIGNING_SECRET`, sin tabla. Herramientas:
 `describir_base`, `consultar`, `guia_dashboards`, `listar_dashboards`, `ver_dashboard`, `probar_sql`,
-`publicar_dashboard`, `historial_dashboard`, `restaurar_version`.
+`publicar_dashboard`, `historial_dashboard`, `restaurar_version`. Y para la tienda online (`src/server/mcp/storefront.ts`,
+guía en `docs/conector/tienda.md`): `guia_tienda`, `ver_tienda`, `catalogo_tienda`, `pendientes_tienda`,
+`editar_seccion_tienda`, `editar_producto_tienda`, `editar_categoria_tienda`, `subir_imagen_tienda`,
+`publicar_tienda`, `historial_tienda`, `deshacer_cambio_tienda`. No tocan la base directo: llaman a
+`/storefront/1705915/admin/*` de en-palabras-core con `STOREFRONT_ADMIN_TOKEN` y el mail del usuario como autor.
 
 Todo lo que corre SQL del usuario (el conector y `/api/q`) pasa por `src/server/mcp/readonly.ts`: rol
 `ep_readonly` (`DATABASE_URL_READONLY`, ver `docs/conector/rol-readonly.sql`), transacción `READ ONLY`,

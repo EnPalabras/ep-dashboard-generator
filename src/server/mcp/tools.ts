@@ -7,6 +7,7 @@ import { readOnly, TIMEOUT_MS } from "./readonly.ts";
 import {
   checkSql, getDashboard, history, listDashboards, publishDashboard, restore, validate, VersionConflict, SLUG_RE,
 } from "../dashboards/store.ts";
+import { registerStorefrontTools } from "./storefront.ts";
 
 const ROOT = path.resolve(import.meta.dir, "../../..");
 const PUBLIC_URL = process.env.PUBLIC_URL || "https://dash.enpalabras.com.ar";
@@ -70,9 +71,10 @@ export function createMcpServer(user: { email: string; name: string }): McpServe
     { name: "en-palabras-datos", version: "1.0.0" },
     {
       instructions:
-        "Datos de En Palabras (ventas, pagos, envíos, stock, marketing) en sólo lectura, y publicación de " +
-        "dashboards del generador. Antes de consultar llamá a describir_base; antes de armar un dashboard, " +
-        "a guia_dashboards. Hablá en castellano.",
+        "Datos de En Palabras (ventas, pagos, envíos, stock, marketing) en sólo lectura, publicación de " +
+        "dashboards del generador y edición del contenido de la tienda online. Antes de consultar llamá a " +
+        "describir_base; antes de armar un dashboard, a guia_dashboards; antes de cambiar la tienda, a guia_tienda. " +
+        "Hablá en castellano.",
     }
   );
 
@@ -280,6 +282,8 @@ export function createMcpServer(user: { email: string; name: string }): McpServe
       }
     }
   );
+
+  registerStorefrontTools(server, user);
 
   return server;
 }
