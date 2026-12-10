@@ -48,7 +48,30 @@ UTC−3). En el borrador se ven también los programados a futuro.
 
 **valueProps**: las frases cortas debajo de los banners (lista de textos).
 
-**featured**: el carrusel de destacados: `{ "title", "products": [{ "productId", "color": "#RRGGBB", "image" }] }`.
+**homeOrder**: el orden de las secciones de la home. Lista con estas claves, sin repetir: `hero` (banners),
+`valueProps`, `paraQuien`, `categories`, `launches`, `combos`, `reels`, `bestSellers`, `desconectados` (fija),
+`about`, `reviews`. Lo que no está en la lista no se muestra.
+
+**paraQuien**: "¿Para quién es?" (o `null` para sacarla): `{ "kicker"?, "title", "cta"?: { "label", "href" },
+"startsAt"?, "endsAt"?, "tabs": [{ "label", "dot": "#RRGGBB", "kicker", "text", "cta": { "label", "href" },
+"items": [{ "productId", "name"?, "description"?, "pill"?, "hideShipping"? }] }] }`. `name` reemplaza el nombre
+de Tiendanube en la tarjeta; `pill` es la etiqueta verde sobre la foto. Con fechas, la sección aparece y se va sola.
+
+**launches**: "Últimos lanzamientos": `{ "kicker"?, "title", "badge"?: "Nuevo", "items": [{ "productId",
+"description"? }] }`. Sin `description` se usa el texto de la tarjeta del producto (productTexts).
+
+**combos**: `{ "kicker"?, "title", "text"?, "categoryId": <categoría de combos>, "tabsCategoryId": <categoría
+cuyas subcategorías son las pestañas>, "promo"?: { "label": "HASTA 20% OFF", "tiers": [{ "label": "2 productos",
+"off": 10 }], "startsAt"?, "endsAt"? } }`. La promo es de campaña: con `endsAt` se apaga sola. No inventes
+descuentos: tienen que ser los que aplica Tiendanube.
+
+**bestSellers**: "Los más vendidos": `{ "kicker"?, "title", "text"?, "cta"?, "tabsCategoryId", "excludeCategoryId"? }`.
+Muestra los productos de cada subcategoría en el orden de Tiendanube, sin los de `excludeCategoryId` (combos).
+
+**reels**: "En Palabras de otros": `{ "title", "items": [{ "video": URL mp4, "poster": URL imagen, "alt",
+"productId"? }] }`.
+
+**reviews**: `{ "title", "subtitle"? }`.
 
 **homeCategories**: tarjetas de categorías del home: `{ "title", "cards": [{ "categoryId" }], "allProductsImage" }`.
 La imagen de cada tarjeta sale de categoryContent.
