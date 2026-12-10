@@ -61,11 +61,28 @@ de Tiendanube en la tarjeta; `pill` es la etiqueta verde sobre la foto. Con fech
 "description"? }] }`. Sin `description` se usa el texto de la tarjeta del producto (productTexts).
 
 **combos**: `{ "kicker"?, "title", "text"?, "categoryId": <categoría de combos>, "tabsCategoryId": <categoría
-cuyas subcategorías son las pestañas>, "promo"?: { "label": "HASTA 20% OFF", "tiers": [{ "min": 2, "off": 10 },
-{ "min": 3, "off": 15 }, { "min": 4, "off": 20 }], "startsAt"?, "endsAt"? } }`. Las píldoras "2 productos",
-"3 productos" y "4 o más" filtran los combos por cuántos productos traen y están siempre; la promo sólo les suma
-el "% OFF" según `min` (4 = 4 o más). La promo es de campaña: con `endsAt` se apaga sola. No inventes
-descuentos: tienen que ser los que aplica Tiendanube.
+cuyas subcategorías son las pestañas> }`. Las píldoras "2 productos", "3 productos" y "4 o más" filtran los combos
+por cuántos productos traen. El "% OFF" de cada una y el "HASTA X% OFF" salen solos de la promo por cantidad que
+está cargada en la app de Tiendanube: acá no se cargan descuentos.
+
+**campaigns**: las campañas (Navidad, Black Friday...), en orden. Se muestra la primera vigente; con fechas aparece
+y se va sola, y sin campañas vigentes no se ve nada de esto. Cada una:
+`{ "name": "Navidad", "url": "/navidad/", "color": "#C8102E", "navLabel": "REGALOS DE NAVIDAD",
+"topbar"?: { "text": "Hasta 20% OFF +", "highlight"?: "HOY ENVÍO GRATIS EN TODO", "tail"?: ". Termina en",
+"button"?: "Ver regalos", "color"?: "#A50F1E", "countdown"?: "daily" | ["2026-12-24T03:00:00Z", ...] },
+"installmentsText"?, "shippingText"?: "Hoy envío gratis", "freeShippingMinAmount"?: 0, "valueProp"?, "seal"?: "NAVIDAD",
+"moreInfoLinks"?: [{ "label", "href" }], "page"?: { "bannerNote"?, "bannerColor"?, "background"?, "shipBy"?: "20/12",
+"allProductsUrl"? }, "startsAt"?, "endsAt"? }`.
+- `topbar`: la barra de arriba del menú (`name` | texto, lo destacado en amarillo y el contador). `countdown`
+  `"daily"` cuenta hasta la medianoche de cada día; con fechas, hasta la primera que no pasó.
+- `navLabel`: el link destacado al principio del menú de escritorio, que lleva a `url`.
+- `installmentsText` reemplaza el texto de cuotas de la barra de beneficios; `shippingText` es cómo se llama el
+  envío gratis en las tarjetas y la barra; `freeShippingMinAmount` pisa el mínimo de envío gratis mientras dura (0 =
+  en todo). Tienen que ser reales: no inventes ofertas.
+- `valueProp`: una frase más en la cinta de la home. `seal`: el sello verde "-X% NAVIDAD" en las tarjetas con
+  descuento. `moreInfoLinks`: links que se suman al final de "Más info" (bases y condiciones).
+- `page`: la página de la campaña, si tiene una en el código (hoy, `/navidad/`): `bannerNote` va en amarillo debajo
+  de las escalas, `shipBy` arma "Pedí antes del 20/12 y llega antes de Nochebuena.".
 
 **bestSellers**: "Los más vendidos": `{ "kicker"?, "title", "text"?, "cta"?, "tabsCategoryId", "excludeCategoryId"? }`.
 Muestra los productos de cada subcategoría en el orden de Tiendanube, sin los de `excludeCategoryId` (combos).
