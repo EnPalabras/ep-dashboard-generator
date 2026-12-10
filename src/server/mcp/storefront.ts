@@ -14,6 +14,7 @@ const TN_API = `https://storefront-api.tiendanube.com/2026-11/stores/${STORE_ID}
 
 const SECTIONS = [
   "navigation",
+  "menuPromos",
   "heroSlides",
   "valueProps",
   "featured",

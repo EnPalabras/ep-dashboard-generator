@@ -37,6 +37,9 @@ Textos en castellano rioplatense (voseo). No inventes ofertas: envío gratis, cu
 - Cualquier ítem puede llevar `"visibility": "desktop"` o `"mobile"` para verse sólo en uno. Sin `visibility` se
   ve en los dos. El footer muestra todos.
 
+**menuPromos**: la imagen promocional arriba del menú mobile (lista; se muestra la primera vigente). Cada una:
+`{ "href", "alt", "image": { "src", "width", "height" }, "startsAt"?, "endsAt"? }`. Proporción de referencia 690×148.
+
 **heroSlides**: banners del home, en orden. Cada uno:
 `{ "href": "/productos/", "alt": "texto para lectores de pantalla", "desktop": { "src", "width", "height" },
 "mobile": { "src", "width", "height" }, "startsAt"?: "2026-12-20T03:00:00Z", "endsAt"?: "..." }`.
