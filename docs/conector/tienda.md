@@ -110,3 +110,19 @@ la foto, `label` el texto de la tarjeta y `shortDescription` la bajada de la fic
 **categoryContent**: por ID de categoría: `{ "menuLabel"?, "menuImage"?, "cardImage"? }`.
 
 **catalogFilter**: `{ "categoryId": 123 | null }`: la categoría cuyos hijos se usan como filtro en el listado.
+
+## Páginas de texto
+
+Políticas, preguntas frecuentes, información de envíos y de compra, compras internacionales, TyC de campañas,
+privacidad: páginas que son sólo texto y se ven en `/<handle>/` (ej. `/politicas-privacidad/`). Ya no se editan en
+el admin de Tiendanube: lo que se cambie ahí no llega a la tienda nueva.
+
+- paginas_tienda lista las páginas o devuelve una (borrador o publicado).
+- editar_pagina_tienda crea o cambia una en el borrador: `titulo`, `texto` en Markdown (`## Subtítulo`,
+  `### Pregunta`, listas con `-`, `**negrita**`, `[texto](/ruta/)`; un salto de línea simple también corta la línea),
+  o `preguntas` para preguntas frecuentes (`grupo`, `pregunta`, `respuesta`; reemplaza la lista entera), y
+  `titulo_seo`/`descripcion_seo` (sin "| En Palabras", que se agrega solo). `borrar: true` la saca.
+- publicar_paginas_tienda pasa páginas del borrador a lo publicado. Mismo criterio que publicar_tienda.
+
+Las páginas con diseño propio (Nosotros, Creá tu juego, landings de temporada o SEO, campañas) no son de acá: van
+en el código del storefront.

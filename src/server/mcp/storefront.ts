@@ -61,7 +61,13 @@ async function core<T>(
   });
   const payload = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   if (!response.ok) {
-    const issues = Array.isArray(payload.issues) ? `\n- ${payload.issues.join("\n- ")}` : "";
+    const issues = Array.isArray(payload.issues)
+      ? `\n- ${payload.issues
+          .map((issue) =>
+            typeof issue === "string" ? issue : `${(issue.path ?? []).join(".")}: ${issue.message}`,
+          )
+          .join("\n- ")}`
+      : "";
     throw new CoreError(`${payload.error ?? `core respondió ${response.status}`}${payload.message ? `: ${payload.message}` : ""}${issues}`);
   }
   return payload as T;
@@ -331,6 +337,119 @@ export function registerStorefrontTools(server: McpServer, user: { email: string
         return text(`Subida: ${asset.url}${size}`);
       } catch (e: any) {
         return fail(`No se subió: ${e.message}`);
+      }
+    },
+  );
+
+  const pageInput = {
+    titulo: z.string().optional(),
+    texto: optionalText.describe("Markdown: ## subtítulos, listas con -, **negrita**, [link](/ruta/)"),
+    preguntas: z
+      .array(z.object({ grupo: z.string().optional(), pregunta: z.string(), respuesta: z.string() }))
+      .nullable()
+      .optional()
+      .describe("Para preguntas frecuentes: reemplaza la lista entera; la respuesta va en Markdown"),
+    titulo_seo: optionalText,
+    descripcion_seo: optionalText,
+  };
+
+  server.registerTool(
+    "paginas_tienda",
+    {
+      title: "Ver las páginas de texto de la tienda",
+      description:
+        "Sin handle, lista las páginas de texto (políticas, preguntas frecuentes, envíos...) con su última edición. " +
+        "Con handle (la URL sin barras, ej. politicas-privacidad), devuelve su contenido en Markdown.",
+      inputSchema: { handle: z.string().optional(), estado: z.enum(["borrador", "publicado"]).optional() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ handle, estado }) => {
+      try {
+        const stage = stageOf(estado);
+        if (!handle) {
+          const r = await core<{ pages: { handle: string; title: string; updatedAt: string }[] }>(
+            actor,
+            "GET",
+            `/pages?stage=${stage}`,
+          );
+          return text(r.pages.map((p) => `- /${p.handle}/ · ${p.title} · ${p.updatedAt.slice(0, 10)}`).join("\n") || "No hay páginas.");
+        }
+        const r = await core<{ page: unknown }>(actor, "GET", `/pages/${encodeURIComponent(handle)}?stage=${stage}`);
+        return text(json(r.page));
+      } catch (e: any) {
+        return fail(e.message);
+      }
+    },
+  );
+
+  server.registerTool(
+    "editar_pagina_tienda",
+    {
+      title: "Crear, cambiar o borrar una página de texto",
+      description:
+        "Cambia en el borrador una página de texto (se ve en /<handle>/). Lo que no mandes queda igual; null lo " +
+        "borra. Si la página no existe, se crea (necesita título y texto o preguntas). borrar: true la saca del " +
+        "borrador. Las páginas con diseño propio (Nosotros, landings) no son de acá: van en código.",
+      inputSchema: { handle: z.string(), borrar: z.boolean().optional(), ...pageInput },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ handle, borrar, titulo, texto, preguntas, titulo_seo, descripcion_seo }) => {
+      try {
+        const route = `/pages/${encodeURIComponent(handle)}`;
+        if (borrar) {
+          const r = await core<{ change: { id: string }; revalidated: boolean }>(actor, "DELETE", route);
+          return result(`Borrada /${handle}/`, r.change, r.revalidated);
+        }
+        const current = await core<{ page: Record<string, unknown> }>(actor, "GET", `${route}?stage=draft`)
+          .then((r) => r.page)
+          .catch(() => ({}) as Record<string, unknown>);
+        const { handle: _, updatedAt: __, ...page } = current;
+        const apply = (key: string, value: unknown) => {
+          if (value === undefined) return;
+          if (value === null || (typeof value === "string" && !value.trim())) delete page[key];
+          else page[key] = typeof value === "string" ? value.trim() : value;
+        };
+        apply("title", titulo);
+        apply("body", texto);
+        apply(
+          "faq",
+          preguntas?.map((p) => ({ ...(p.grupo ? { group: p.grupo } : {}), question: p.pregunta, answer: p.respuesta })) ??
+            preguntas,
+        );
+        apply("seoTitle", titulo_seo);
+        apply("seoDescription", descripcion_seo);
+        const r = await core<{ change: { id: string }; revalidated: boolean }>(actor, "PUT", route, { page });
+        return result(`Listo: /${handle}/`, r.change, r.revalidated);
+      } catch (e: any) {
+        return fail(`No se guardó: ${e.message}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    "publicar_paginas_tienda",
+    {
+      title: "Publicar páginas de texto",
+      description:
+        "Copia páginas del borrador a lo publicado (si se borró en el borrador, se borra también). Usalo sólo cuando " +
+        "la persona lo pide explícitamente, después de verla en staging, y confirmá antes qué páginas se publican.",
+      inputSchema: { handles: z.array(z.string()).min(1) },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ handles }) => {
+      try {
+        const r = await core<{ changes: { id: string; section: string }[]; revalidated: boolean }>(
+          actor,
+          "POST",
+          "/pages/publish",
+          { handles },
+        );
+        return text(
+          `Publicado: ${r.changes.map((c) => `${c.section} (cambio ${c.id})`).join(", ")}.` +
+            (r.revalidated ? "" : " La tienda publicada lo va a mostrar en unos minutos."),
+        );
+      } catch (e: any) {
+        return fail(`No se publicó: ${e.message}`);
       }
     },
   );
