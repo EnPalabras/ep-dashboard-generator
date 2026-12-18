@@ -7,7 +7,7 @@ no acá.
 
 ## Borrador y publicado
 
-- Todo cambio va al **borrador**. El borrador se ve en https://ep-storefront.vercel.app (staging: catálogo real,
+- Todo cambio va al **borrador**. El borrador se ve en https://demo.enpalabras.com.ar (staging: catálogo real,
   sin poder comprar).
 - **Publicar** copia secciones del borrador a lo publicado, que es lo que va a mostrar la tienda de verdad.
   Publicá sólo cuando la persona lo pide después de ver staging, y confirmá antes qué secciones (pendientes_tienda).

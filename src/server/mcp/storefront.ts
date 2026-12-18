@@ -9,7 +9,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 const ROOT = path.resolve(import.meta.dir, "../../..");
 const CORE_URL = process.env.CORE_API_URL || "https://api.enpalabras.com.ar";
 const STORE_ID = Number(process.env.STOREFRONT_STORE_ID) || 1705915;
-const STAGING_URL = process.env.STOREFRONT_STAGING_URL || "https://ep-storefront.vercel.app";
+const STAGING_URL = process.env.STOREFRONT_STAGING_URL || "https://demo.enpalabras.com.ar";
 const TN_API = `https://storefront-api.tiendanube.com/2026-11/stores/${STORE_ID}`;
 
 const SECTIONS = [
