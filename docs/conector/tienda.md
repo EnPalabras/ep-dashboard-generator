@@ -126,3 +126,14 @@ el admin de Tiendanube: lo que se cambie ahí no llega a la tienda nueva.
 
 Las páginas con diseño propio (Nosotros, Creá tu juego, landings de temporada o SEO, campañas) no son de acá: van
 en el código del storefront.
+
+## Blog
+
+Los posts del blog se ven en `/blog/` y en `/blog/posts/<handle>/`. Ya no se escriben en el blog de Tiendanube.
+
+- posts_blog lista los posts o devuelve uno (borrador o publicado).
+- editar_post_blog crea o cambia uno en el borrador: `titulo`, `texto` en Markdown (igual que las páginas),
+  `fecha` (AAAA-MM-DD), `portada` (subila antes con subir_imagen_tienda, carpeta `blog`), `autor`, `resumen` para la
+  tarjeta del listado, `productos` (IDs de TN que se muestran como tarjetas al final) y `titulo_seo`/`descripcion_seo`.
+  El handle es la URL: minúsculas y guiones, y no se cambia una vez publicado. `borrar: true` lo saca.
+- publicar_posts_blog pasa posts del borrador a lo publicado. Mismo criterio que publicar_tienda.

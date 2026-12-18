@@ -455,6 +455,124 @@ export function registerStorefrontTools(server: McpServer, user: { email: string
   );
 
   server.registerTool(
+    "posts_blog",
+    {
+      title: "Ver los posts del blog",
+      description:
+        "Sin handle, lista los posts del blog (del más nuevo al más viejo). Con handle (lo que va después de " +
+        "/blog/posts/, sin barras), devuelve el post completo con su texto en Markdown.",
+      inputSchema: { handle: z.string().optional(), estado: z.enum(["borrador", "publicado"]).optional() },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ handle, estado }) => {
+      try {
+        const stage = stageOf(estado);
+        if (!handle) {
+          const r = await core<{ posts: { handle: string; title: string; publishedOn: string }[] }>(
+            actor,
+            "GET",
+            `/posts?stage=${stage}`,
+          );
+          return text(
+            r.posts.map((p) => `- /blog/posts/${p.handle}/ · ${p.title} · ${p.publishedOn}`).join("\n") ||
+              "No hay posts.",
+          );
+        }
+        const r = await core<{ post: unknown }>(actor, "GET", `/posts/${encodeURIComponent(handle)}?stage=${stage}`);
+        return text(json(r.post));
+      } catch (e: any) {
+        return fail(e.message);
+      }
+    },
+  );
+
+  server.registerTool(
+    "editar_post_blog",
+    {
+      title: "Crear, cambiar o borrar un post del blog",
+      description:
+        "Cambia en el borrador un post del blog (se ve en /blog/posts/<handle>/). Lo que no mandes queda igual; null " +
+        "lo borra. Si no existe, se crea: necesita título, texto y fecha. La portada es una URL de " +
+        "subir_imagen_tienda (carpeta blog). productos: IDs de TN que se muestran como tarjetas al final del post. " +
+        "borrar: true lo saca del borrador.",
+      inputSchema: {
+        handle: z.string().describe("Minúsculas y guiones, ej. regalos-para-el-dia-del-padre"),
+        borrar: z.boolean().optional(),
+        titulo: z.string().optional(),
+        texto: optionalText.describe("Markdown: ## subtítulos, listas con -, **negrita**, [link](/ruta/)"),
+        resumen: optionalText.describe("Para la tarjeta del listado; si no hay, se usa el principio del texto"),
+        portada: optionalText,
+        autor: optionalText,
+        fecha: z.string().optional().describe("Fecha de publicación que se muestra, AAAA-MM-DD"),
+        productos: z.array(z.number().int()).nullable().optional(),
+        titulo_seo: optionalText,
+        descripcion_seo: optionalText,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ handle, borrar, titulo, texto, resumen, portada, autor, fecha, productos, titulo_seo, descripcion_seo }) => {
+      try {
+        const route = `/posts/${encodeURIComponent(handle)}`;
+        if (borrar) {
+          const r = await core<{ change: { id: string }; revalidated: boolean }>(actor, "DELETE", route);
+          return result(`Borrado /blog/posts/${handle}/`, r.change, r.revalidated);
+        }
+        const current = await core<{ post: Record<string, unknown> }>(actor, "GET", `${route}?stage=draft`)
+          .then((r) => r.post)
+          .catch(() => ({}) as Record<string, unknown>);
+        const { handle: _, updatedAt: __, ...post } = current;
+        const apply = (key: string, value: unknown) => {
+          if (value === undefined) return;
+          if (value === null || (typeof value === "string" && !value.trim()) || (Array.isArray(value) && !value.length))
+            delete post[key];
+          else post[key] = typeof value === "string" ? value.trim() : value;
+        };
+        apply("title", titulo);
+        apply("body", texto);
+        apply("summary", resumen);
+        apply("image", portada);
+        apply("author", autor);
+        apply("publishedOn", fecha);
+        apply("productIds", productos);
+        apply("seoTitle", titulo_seo);
+        apply("seoDescription", descripcion_seo);
+        const r = await core<{ change: { id: string }; revalidated: boolean }>(actor, "PUT", route, { post });
+        return result(`Listo: /blog/posts/${handle}/`, r.change, r.revalidated);
+      } catch (e: any) {
+        return fail(`No se guardó: ${e.message}`);
+      }
+    },
+  );
+
+  server.registerTool(
+    "publicar_posts_blog",
+    {
+      title: "Publicar posts del blog",
+      description:
+        "Copia posts del borrador a lo publicado (si se borró en el borrador, se borra también). Usalo sólo cuando " +
+        "la persona lo pide explícitamente, después de verlo en staging, y confirmá antes qué posts se publican.",
+      inputSchema: { handles: z.array(z.string()).min(1) },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ handles }) => {
+      try {
+        const r = await core<{ changes: { id: string; section: string }[]; revalidated: boolean }>(
+          actor,
+          "POST",
+          "/posts/publish",
+          { handles },
+        );
+        return text(
+          `Publicado: ${r.changes.map((c) => `${c.section} (cambio ${c.id})`).join(", ")}.` +
+            (r.revalidated ? "" : " La tienda publicada lo va a mostrar en unos minutos."),
+        );
+      } catch (e: any) {
+        return fail(`No se publicó: ${e.message}`);
+      }
+    },
+  );
+
+  server.registerTool(
     "publicar_tienda",
     {
       title: "Publicar cambios de la tienda",
